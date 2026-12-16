@@ -1,3 +1,7 @@
+## Build 9.1: fighter and motion refinement
+
+Smooth interpolated body sections, narrower shoulders and face, rounded hairline, subtler trouser folds and material lighting. New acceleration/braking and contact-phase two-link leg solver, speed-matched animation, and a wider elevated camera inspired by the user's gameplay reference. Original procedural animation, not motion capture; exact video likeness and real-device performance are not verified. Tests check stance motion and joint reach.
+
 # Urban Outlaw
 
 **Build 9.0: Elemental Arena prototype.** New original adult fighter Ember: athletic bare torso, cropped dark pants, short hair, continuous weighted limb geometry and a humanoid skeleton. Both player and rival are newly generated 3D models. Retains the existing arcade combat, input buffering, guard, dodges, stamina and AI. The existing locomotion was replaced with original skeletal clips; no old ninja model is loaded. Elemental abilities, destruction, high-end sculpting and foot IK are not implemented yet.

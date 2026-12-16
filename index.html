@@ -192,7 +192,7 @@
     </section>
     <button type="button" id="openMenu" aria-label="Return to brawler selection menu">MENU</button>
     <div class="ui brand"><div class="eyebrow">Arena fighter</div><h1>URBAN <span>OUTLAW</span></h1></div>
-    <div class="ui version"><span class="dot"></span> BUILD 9.0 · ELEMENTAL ARENA</div>
+    <div class="ui version"><span class="dot"></span> BUILD 9.1 · FLUID MOTION</div>
     <button id="touchToggle" type="button" aria-label="Hide touchscreen controls" aria-pressed="false">TOUCH: ON</button>
     <div id="controllerStatus" role="status" aria-live="polite">CONTROLLER CONNECTED</div>
     <div class="ui hint"><strong>WASD move · J punch · K heavy · I kick · L guard · Q dodge</strong><p>Space jump · Shift/R sprint · DualSense: □ punch, △ heavy, ○ dodge, L2 guard</p></div>
@@ -313,9 +313,9 @@
         scene.fog = new THREE.Fog(reviewMode ? 0xcfd2dc : 0x9ed5f3, 100, 280);
         const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 700);
 
-        const ambient = new THREE.HemisphereLight(0xf5f8ff, 0x85839a, 1.9);
+        const ambient = new THREE.HemisphereLight(0xf5f8ff, 0xa9a0a0, 2.15);
         scene.add(ambient);
-        const sun = new THREE.DirectionalLight(0xfff2e4, 2.25);
+        const sun = new THREE.DirectionalLight(0xfff3e7, 2.65);
         sun.position.set(-25, 45, 30);
         sun.castShadow = true;
         sun.shadow.mapSize.set(1024, 1024);
@@ -368,7 +368,8 @@
         let enemyWalkData = null;
         let enemyClipFactory = null;
         let fluidClipFactory = null;
-        let walkSpeed = 3.2;
+        let walkSpeed = 3.35, runSpeed=7.7;
+        let motionStep=(x,z,tx,tz)=>({x:tx,z:tz});
         let animationActions = {};
         let activeAnimation = '';
         let wasAirborne=false, landingSeconds=0;
@@ -393,7 +394,8 @@
         const loaderMessage = 'Building new arena fighter…';
         loading.textContent=loaderMessage;
         try {
-          const {createElementalFighter,createFighterLocomotion}=await import('./scripts/elemental-fighter.js?v=1');
+          const {createElementalFighter,createFighterLocomotion,stepVelocity,MOTION}=await import('./scripts/elemental-fighter.js?v=2');
+          motionStep=stepVelocity;walkSpeed=MOTION.walkSpeed;runSpeed=MOTION.runSpeed;
           const {createFluidCombatClips}=await import('./scripts/fluid-combat-clips.js?v=2');
           fluidClipFactory=createFluidCombatClips;
           enemyClipFactory=createFighterLocomotion;
@@ -402,7 +404,6 @@
           opponentVisual=createElementalFighter(THREE,true);
           characterModel=imported;
           player.add(imported);
-          walkSpeed=5.2;
           const rig=createFighterLocomotion(THREE,imported);
           const combatClips=createFluidCombatClips(THREE,imported);
           animationMixer=new THREE.AnimationMixer(imported);
@@ -416,13 +417,13 @@
           imported.traverse(o=>{if(o.isMesh){meshCount++;tris+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});
           const bounds=new THREE.Box3().setFromObject(imported);
           Object.assign(document.getElementById('game').dataset,{
-            character:'elemental-fighter-v1',modelType:'original-skinned-fighter',
+            character:'elemental-fighter-v2',modelType:'original-skinned-fighter',gait:'stance-ik-v2',
             rigJoints:String(imported.userData.rigJoints),skinnedMeshes:String(imported.userData.skinnedMeshes),
             triangles:String(Math.round(tris)),meshGroups:String(meshCount),
             meshHeight:bounds.getSize(new THREE.Vector3()).y.toFixed(2),
             animationClips:rig.clips.map(c=>c.name).join(','),
             combatClips:combatClips.map(c=>c.name).join(','),
-            enemyModel:'elemental-rival-v1'
+            enemyModel:'elemental-rival-v2'
           });
           if(imported.userData.skinnedMeshes<6)throw Error('New fighter skin missing');
           setCharacterAnimation(ninjaRunPreview?'Run':'Idle');
@@ -595,7 +596,7 @@
         };
 
         let orbit = ninjaRunPreview ? Math.PI/2 : 0; // Fixed side camera for dedicated run inspection.
-        let elevation = reviewMode ? .10 : .40, distance = headReviewMode ? 2.55 : reviewMode ? 7.5 : 12.5;
+        let elevation = reviewMode ? .10 : .48, distance = headReviewMode ? 2.55 : reviewMode ? 7.5 : 14.2;
         const reviewAngles = {front:0, side:Math.PI/2, back:Math.PI, hero:-Math.PI/4};
         for (const button of document.querySelectorAll('[data-review-angle]')) {
           button.addEventListener('click', () => {
@@ -671,6 +672,7 @@
         const forward = new THREE.Vector3(), right = new THREE.Vector3();
         const desiredCamera = new THREE.Vector3(), look = new THREE.Vector3();
         let height = 0, verticalSpeed = 0, stride = 0, facing = 0;
+        let velocityX=0,velocityZ=0;
         // Standard DualSense mapping supported by Safari's Gamepad API.
         const deadzone = value => !Number.isFinite(value) || Math.abs(value) < .16 ? 0 :
           Math.sign(value) * Math.min(1, (Math.abs(value) - .16) / .84);
@@ -696,7 +698,7 @@
         });
 
         function frame() {
-          const dt = Math.min(last.getDelta(), .14); // Prevent severe low-FPS slow motion while bounding long tab-resume steps.
+          const dt = Math.min(last.getDelta(), .08); // Prevent severe low-FPS slow motion while bounding long tab-resume steps.
           const pads = navigator.getGamepads ? navigator.getGamepads() : [];
           const pad = Array.from(pads || []).find(p => p && p.connected) || null;
           refreshPadStatus(pad);
@@ -736,21 +738,28 @@
           right.set(-forward.z, 0, forward.x);
           const moveX = forward.x * y + right.x * x;
           const moveZ = forward.z * y + right.z * x;
-          const moving = Math.hypot(moveX, moveZ) > .07;
+          const wantsMove = Math.hypot(moveX, moveZ) > .07;
           const sprinting = menuStarted && !reviewMode && (pressed.has('shift') || touchRun || down(pad, 7) || down(pad, 5) || down(pad, 10));
           const fighting = !!(combat && menuStarted && !reviewMode);
-          // Keep arcade sprint movement controlled inside a compact combat arena.
-          const speed = sprinting ? (fighting ? 12 : 12) : fighting ? Math.max(6.2,walkSpeed) : walkSpeed;
-          player.position.x += moveX * speed * dt;
-          player.position.z += moveZ * speed * dt;
+          const speed = sprinting ? runSpeed : walkSpeed;
+          const busy=!!(combat?.state.attackType||combat?.state.stagger>0);
+          const control=busy?.12:height>.01?.58:1;
+          const desiredX=moveX*speed*control, desiredZ=moveZ*speed*control;
+          const vel=menuStarted&&!reviewMode?motionStep(velocityX,velocityZ,desiredX,desiredZ,dt):{x:0,z:0};
+          velocityX=vel.x;velocityZ=vel.z;
+          const actualSpeed=Math.hypot(velocityX,velocityZ);
+          const moving=actualSpeed>.15;
+          player.position.x += velocityX*dt;
+          player.position.z += velocityZ*dt;
+          document.getElementById('game').dataset.moveSpeed=actualSpeed.toFixed(3);
           if(fighting){
             const radius=Math.hypot(player.position.x,player.position.z);
             if(radius>20){const scale=20/radius;player.position.x*=scale;player.position.z*=scale;}
           }
 
           if (moving) {
-            const angle = Math.atan2(moveX, moveZ);
-            facing += Math.atan2(Math.sin(angle - facing), Math.cos(angle - facing)) * Math.min(1, dt * 13);
+            const angle = Math.atan2(velocityX, velocityZ);
+            facing += Math.atan2(Math.sin(angle - facing), Math.cos(angle - facing)) * (1-Math.exp(-dt*(sprinting?11:17)));
             stride += dt * (sprinting ? 14 : 10.5) * Math.min(1, inputLength);
           }
           player.rotation.y = facing;
@@ -799,8 +808,8 @@
             }
             if(combatAnimation && !ninjaRunPreview && !airborne && !wasAirborne && landingSeconds<=0)nextAnimation=combatAnimation;
             setCharacterAnimation(nextAnimation);
-            if(nextAnimation==='Walk'){
-              animationActions.Walk.setEffectiveTimeScale(Math.max(.05, Math.min(1,inputLength)));
+            if(nextAnimation==='Walk'||nextAnimation==='Run'){
+              animationActions[nextAnimation].setEffectiveTimeScale(Math.max(.15,Math.min(1.22,actualSpeed/(nextAnimation==='Run'?runSpeed:walkSpeed))));
             }
             animationMixer.update(dt);
             wasAirborne=airborne;
@@ -822,7 +831,7 @@
             look.y + Math.sin(elevation) * distance,
             look.z + Math.cos(orbit) * horizontal
           );
-          camera.position.lerp(desiredCamera, 1 - Math.exp(-(moving && sprinting ? 24 : 10) * dt));
+          camera.position.lerp(desiredCamera, 1 - Math.exp(-(moving && sprinting ? 13 : 9) * dt));
           camera.lookAt(look);
           renderer.render(scene, camera);
           requestAnimationFrame(frame);

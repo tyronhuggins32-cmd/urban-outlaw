@@ -8,6 +8,7 @@ on:
       - 'scripts/arena-combat.js'
       - 'scripts/fluid-combat-clips.js'
       - 'tests/browser-smoke.cjs'
+      - 'tests/fighter-motion.cjs'
       - '.github/workflows/browser-smoke.yml'
 permissions:
   contents: read
@@ -26,6 +27,7 @@ jobs:
         run: |
           python3 -m http.server 8000 >/tmp/urban-server.log 2>&1 &
           sleep 2
+          node tests/fighter-motion.cjs
           node tests/browser-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
