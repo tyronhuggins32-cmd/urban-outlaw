@@ -1,5 +1,18 @@
 # Urban Outlaw
 
+**Build 9.0: Elemental Arena prototype.** New original adult fighter Ember: athletic bare torso, cropped dark pants, short hair, continuous weighted limb geometry and a humanoid skeleton. Both player and rival are newly generated 3D models. Retains the existing arcade combat, input buffering, guard, dodges, stamina and AI. The existing locomotion was replaced with original skeletal clips; no old ninja model is loaded. Elemental abilities, destruction, high-end sculpting and foot IK are not implemented yet.
+
+[Play](https://tyronhuggins32-cmd.github.io/urban-outlaw/) | [Previous build 8.2](https://github.com/tyronhuggins32-cmd/urban-outlaw/tree/archive/ninja-build-8.2)
+
+Controls: WASD / left stick move; right stick or drag camera; J / Square light; K / Triangle heavy; I / L1 kick; L / L2 guard; Q / Circle evade; Space / Cross jump; Shift / R2 sprint. Touch controls can be hidden.
+
+## Development
+Serve the root with `python3 -m http.server 8000`. The new model and animation system is in `scripts/elemental-fighter.js`. The browser smoke test checks the new skin, opponent, movement and attack input.
+
+## Archived notes
+
+# Urban Outlaw
+
 **Build 8.2: Reference-based ninja clothing reconstruction.** The older stacked and rounded shirt/shorts geometry has been replaced with one slimmer, anatomy-shaped, 44-bone skinned navy tunic, separate short sleeves, raised open-front collar, and light-gray shorts made from an articulated waist yoke and two knee-length pant legs. Generated cotton-weave textures cover both garments, and the red-and-white Uchiha fan is printed directly on the back fabric instead of projecting as a flat decoration. Two navy bands and a small pouch are attached on the shorts leg. The original outdated dark-gray shorts polygons hidden underneath the new garment have been removed, preventing jagged waist clipping.
 
 The shirt and shorts are **reference-informed procedural 3D meshes**. They now match the design's basic shape, fit and palette more closely, but they are **not a mathematically exact one-to-one reconstruction** of the supplied illustration. The detachable face/hair model, separate forearm bandages, shin wraps and sandals remain intact.
