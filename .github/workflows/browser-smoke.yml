@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   browser-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save playwright@1.56.0
-      - run: npx playwright install chromium --with-deps
+      - run: npx playwright install chromium
       - name: Verify new skinned fighter and combat
         run: |
           python3 -m http.server 8000 >/tmp/urban-server.log 2>&1 &
