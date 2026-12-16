@@ -4,6 +4,8 @@ on:
   push:
     paths:
       - 'index.html'
+      - 'scripts/clip-arena.js'
+      - 'tests/elemental-abilities.cjs'
       - 'scripts/elemental-fighter.js'
       - 'scripts/arena-combat.js'
       - 'scripts/fluid-combat-clips.js'
@@ -27,6 +29,7 @@ jobs:
         run: |
           python3 -m http.server 8000 >/tmp/urban-server.log 2>&1 &
           sleep 2
+          node tests/elemental-abilities.cjs
           node tests/fighter-motion.cjs
           node tests/browser-smoke.cjs
       - uses: actions/upload-artifact@v4
@@ -35,5 +38,6 @@ jobs:
           name: urban-elemental-fighter-preview
           path: |
             urban-3d-test.png
+            urban-earth-test.png
             urban-main-menu.png
           if-no-files-found: ignore

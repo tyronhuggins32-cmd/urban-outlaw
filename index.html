@@ -148,6 +148,19 @@
       #jump { width: 82px; height: 82px; }
       #run { width: 72px; height: 72px; font-size: 10px; }
     }
+  
+    #powerControls{position:absolute;z-index:8;bottom:22px;right:24px;width:230px;display:none;user-select:none}
+    #game.playing #powerControls{display:block}
+    .energy-label{font:800 10px system-ui;letter-spacing:1.5px;color:#ffda94;margin-bottom:5px;display:flex;align-items:center;gap:8px}
+    .energy-track{background:#242431b3;flex:1;height:6px;border-radius:8px;overflow:hidden}
+    #elementEnergy{display:block;height:100%;width:100%;background:#ffc250}
+    .power-row{display:flex;gap:7px}
+    .power-row button{flex:1;min-width:0;position:relative;border:2px solid #d5ba80;border-radius:50%;aspect-ratio:1;background:#302a25e8;color:#ffe2a5;font:800 21px system-ui;box-shadow:0 3px 8px #0006;touch-action:manipulation}
+    .power-row button small{display:block;font:750 8px system-ui}
+    .power-row button:disabled{opacity:.45}
+    #game.review #powerControls{display:none!important}
+    @media(pointer:coarse){#powerControls{bottom:calc(max(26px,env(safe-area-inset-bottom)) + 230px);right:12px;width:192px}.power-row button{font-size:18px}}
+    @media(pointer:coarse){#game.touch-disabled #powerControls{bottom:24px;pointer-events:none}}
   </style>
 </head>
 <body>
@@ -163,7 +176,7 @@
         <div class="menu-intro">
           <div class="menu-step">01 / CHARACTER SELECT</div>
           <h2 id="brawlerTitle">PICK UR <br><span>BRAWLER</span></h2>
-          <p class="menu-subtitle">Enter the elemental arena. Test your new fighter against a sparring rival.</p>
+          <p class="menu-subtitle">Fire versus Earth. Duel through breakable cover and rising stone formations.</p>
         </div>
         <div class="menu-selection">
           <h3 class="menu-selection-label">AVAILABLE BRAWLERS</h3>
@@ -192,11 +205,11 @@
     </section>
     <button type="button" id="openMenu" aria-label="Return to brawler selection menu">MENU</button>
     <div class="ui brand"><div class="eyebrow">Arena fighter</div><h1>URBAN <span>OUTLAW</span></h1></div>
-    <div class="ui version"><span class="dot"></span> BUILD 9.1 · FLUID MOTION</div>
+    <div class="ui version"><span class="dot"></span> BUILD 10.0 · FIRE VS EARTH</div>
     <button id="touchToggle" type="button" aria-label="Hide touchscreen controls" aria-pressed="false">TOUCH: ON</button>
     <div id="controllerStatus" role="status" aria-live="polite">CONTROLLER CONNECTED</div>
-    <div class="ui hint"><strong>WASD move · J punch · K heavy · I kick · L guard · Q dodge</strong><p>Space jump · Shift/R sprint · DualSense: □ punch, △ heavy, ○ dodge, L2 guard</p></div>
-    <div class="ui help">ELEMENTAL ARENA · COMBAT LAB</div>
+    <div class="ui hint"><strong>WASD move · F bolt · G burst · C dash · V ring</strong><p>Space jump · L guard · L2 + □ △ ○ L1 powers</p></div>
+    <div class="ui help">FIRE VS EARTH · TRAINING HALL</div>
     <div class="ui animation-status" id="animationStatus">FIGHTER · IDLE</div>
     <section id="combatHUD" aria-label="Combat match status" hidden>
       <div class="fight-top"><span id="combatRound">ROUND 1 · WINS 0</span><strong id="combatCombo"></strong></div>
@@ -214,6 +227,7 @@
       <button id="attackGuard" type="button" aria-label="Hold to guard">GUARD</button>
       <button id="attackDodge" type="button" aria-label="Dodge">DODGE</button>
     </div>
+    <div id="powerControls" aria-label="Elemental powers"><div class="energy-label">FIRE ENERGY <div class="energy-track"><i id="elementEnergy"></i></div></div><div class="power-row"><button data-power="bolt" type="button">🔥<small>BOLT</small></button><button data-power="burst" type="button">✹<small>BURST</small></button><button data-power="dash" type="button">➤<small>DASH</small></button><button data-power="ring" type="button">◎<small>RING</small></button></div></div>
     <div id="touchControls">
       <div class="stick-wrap" id="stickZone" aria-label="Movement joystick"><div id="stick"><div id="knob"></div></div></div>
       <div class="actions">
@@ -362,7 +376,7 @@
         let characterModel = null;
         let characterVisual = null;
         let animationMixer = null;
-        let combat = null;
+        let combat = null, elemental = null;
         let wardrobe = null;
         let opponentVisual = null;
         let enemyWalkData = null;
@@ -467,9 +481,11 @@
         }
         if(!reviewMode) {
           const {createCombatArena,createCombatSystem}=await import('./scripts/arena-combat.js?v=4');
-          createCombatArena(THREE,scene);
+          const {createClipArena,createElementalDuel}=await import('./scripts/clip-arena.js?v=1');
+          const stage=createClipArena(THREE,scene);
           combat=createCombatSystem(THREE,scene,player,opponentVisual,{walkData:enemyWalkData,createReferenceClips:enemyClipFactory,createCombatClips:fluidClipFactory});
-          document.getElementById('game').dataset.combatEngine='arena-v1';
+          elemental=createElementalDuel(THREE,scene,player,combat,stage);
+          document.getElementById('game').dataset.combatEngine='fire-earth-v1';
         }
         function updateFallbackView(orbit, facing, moving) {
           if (!avatar) return;
@@ -495,7 +511,7 @@
         scene.add(shadow);
 
         const pressed = new Set();
-        const handled = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'shift', 'r', 'j', 'k', 'i', 'l', 'q']);
+        const handled = new Set(['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'shift', 'r', 'j', 'k', 'i', 'l', 'q','f','g','c','v']);
         window.addEventListener('keydown', event => {
           const key = event.key.toLowerCase();
           if (handled.has(key) || key==='escape') event.preventDefault();
@@ -509,6 +525,7 @@
           if (!event.repeat && key==='k') combat?.queue('Heavy');
           if (!event.repeat && key==='i') combat?.queue('Kick');
           if (!event.repeat && key==='q') combat?.queue('Dodge');
+          if(!event.repeat){const power={f:'bolt',g:'burst',c:'dash',v:'ring'}[key];if(power)elemental?.cast(power);}
           pressed.add(key);
           if (key === ' ') jumpRequested = true;
         });
@@ -566,6 +583,7 @@
             event.preventDefault();if(menuStarted)combat?.queue(type);
           });
         }
+        for(const button of document.querySelectorAll('[data-power]'))button.addEventListener('click',()=>{if(menuStarted)elemental?.cast(button.dataset.power);});
         const guardButton=document.getElementById('attackGuard');
         guardButton.addEventListener('pointerdown',event=>{event.preventDefault();touchGuard=true;guardButton.classList.add('pressed');});
         function releaseGuard(){touchGuard=false;guardButton.classList.remove('pressed');}
@@ -661,7 +679,7 @@
           );
           camera.lookAt(target);
         };
-        onEnterFreeRoam=()=>{snapToCharacterView(facing+Math.PI);combat?.begin();};
+        onEnterFreeRoam=()=>{snapToCharacterView(facing+Math.PI);combat?.begin();elemental?.clear();};
         const originalReturn=onReturnToMenu;
         onReturnToMenu=()=>{
           originalReturn?.();
@@ -682,6 +700,7 @@
         const controllerStatus = document.getElementById('controllerStatus');
         let currentPadId = null;
         let previousPadMenuConfirm=false, previousPadMenuBack=false;
+        const previousPowerPad={};
         const previousCombatPad={Light:false,Heavy:false,Dodge:false,Kick:false};
         function refreshPadStatus(pad) {
           const id = pad ? pad.index + ':' + pad.id : null;
@@ -724,10 +743,11 @@
           previousPadJump = padJump;
           for(const [name,id] of [['Light',2],['Heavy',3],['Dodge',1],['Kick',4]]){
             const now=!!(menuStarted&&down(pad,id));
-            if(now&&!previousCombatPad[name])combat?.queue(name);
+            if(now&&!previousCombatPad[name]&&!down(pad,6))combat?.queue(name);
             previousCombatPad[name]=now;
           }
 
+          for(const [key,held] of [['bolt',down(pad,2)&&down(pad,6)],['burst',down(pad,3)&&down(pad,6)],['dash',down(pad,1)&&down(pad,6)],['ring',down(pad,4)&&down(pad,6)]]){if(menuStarted&&held&&!previousPowerPad[key])elemental?.cast(key);previousPowerPad[key]=held;}
           let x = (pressed.has('d') || pressed.has('arrowright') ? 1 : 0) - (pressed.has('a') || pressed.has('arrowleft') ? 1 : 0) + stickX + padX;
           let y = (pressed.has('w') || pressed.has('arrowup') ? 1 : 0) - (pressed.has('s') || pressed.has('arrowdown') ? 1 : 0) + stickY + padY;
           const inputLength = Math.hypot(x, y);
@@ -789,6 +809,7 @@
           const guarding=pressed.has('l') || touchGuard || down(pad,6);
           combat?.queue(guarding?'GuardOn':'GuardOff');
           const combatAnimation=combat?.tick(dt,!!(menuStarted&&!reviewMode),facing,moving);
+          const elementalAnimation=elemental?.tick(dt,!!(menuStarted&&!reviewMode));
           if (animationMixer) {
             const airborne=height>.001;
             let nextAnimation;
@@ -806,7 +827,7 @@
             } else {
               nextAnimation=!moving?'Idle':sprinting?'Run':'Walk';
             }
-            if(combatAnimation && !ninjaRunPreview && !airborne && !wasAirborne && landingSeconds<=0)nextAnimation=combatAnimation;
+            if((elementalAnimation||combatAnimation) && !ninjaRunPreview && !airborne && !wasAirborne && landingSeconds<=0)nextAnimation=elementalAnimation||combatAnimation;
             setCharacterAnimation(nextAnimation);
             if(nextAnimation==='Walk'||nextAnimation==='Run'){
               animationActions[nextAnimation].setEffectiveTimeScale(Math.max(.15,Math.min(1.22,actualSpeed/(nextAnimation==='Run'?runSpeed:walkSpeed))));
@@ -846,7 +867,7 @@
         startGameButton.textContent = 'START GAME';
         menuStatus.textContent = document.getElementById('game').dataset.character === 'fallback'
           ? 'Ready with simplified fallback character.'
-          : 'Ember ready. Enter the combat arena.';
+          : 'Ember ready. Face the Earth rival.';
         gameRootMenu.dataset.selectedBrawler='ember';
         frame();
       } catch (err) {

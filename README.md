@@ -1,3 +1,7 @@
+# Urban Outlaw — Build 10.0: Fire vs Earth
+
+Clip-inspired playable prototype: indoor blue tiled training hall, central yin-yang emblem, colored banners, destructible cover, fire bolt/burst/ring and flame dash, AI earth formations, stamina and fire energy, existing skeletal locomotion and melee. Fire powers: F/G/C/V, or hold L2 and use Square/Triangle/Circle/L1. Touch buttons available. The player is Ember; the AI is an Earth rival. Fire and earth effects use original stylized geometry and particles. No claim of exact asset or motion-capture fidelity. Multiplayer, true rigid-body ragdolls, other elemental styles and polished VFX remain future work.
+
 ## Build 9.1: fighter and motion refinement
 
 Smooth interpolated body sections, narrower shoulders and face, rounded hairline, subtler trouser folds and material lighting. New acceleration/braking and contact-phase two-link leg solver, speed-matched animation, and a wider elevated camera inspired by the user's gameplay reference. Original procedural animation, not motion capture; exact video likeness and real-device performance are not verified. Tests check stance motion and joint reach.

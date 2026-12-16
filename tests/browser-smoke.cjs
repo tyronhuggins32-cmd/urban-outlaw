@@ -20,7 +20,14 @@ const { chromium } = require('playwright');
  await page.waitForFunction(initial=>document.querySelector('#game').dataset.combatPlayerPosition!==initial,initial,{timeout:10000});
  await page.keyboard.press('j');
  await page.waitForFunction(()=>+document.querySelector('#game').dataset.combatAttacksStarted>0,null,{timeout:10000});
+ await page.waitForFunction(()=>document.querySelector('#game').dataset.arena==='clip-training-hall');
+ await page.keyboard.press('g');
+ await page.waitForFunction(()=>+document.querySelector('#game').dataset.elementCasts>0,null,{timeout:12000});
  await page.screenshot({path:'urban-3d-test.png'});
+ await page.waitForFunction(()=>+document.querySelector('#game').dataset.earthCasts>0,null,{timeout:18000});
+ await page.screenshot({path:'urban-earth-test.png'});
+ const elemental=await state();if(+elemental.elementEnergy>100)throw Error('Invalid fire energy');
+ console.log('ELEMENTAL QA',JSON.stringify(elemental));
  s=await state();console.log('FIGHTER QA',JSON.stringify(s));
  if(errors.length)throw Error(errors.join('; '));
  }finally{await browser.close();}
