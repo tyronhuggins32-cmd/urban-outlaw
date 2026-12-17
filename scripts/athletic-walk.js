@@ -1,45 +1,62 @@
-// New relaxed athletic walk, derived from the existing captured stride.
-// Preserve lower-body contact poses; re-time the cycle and independently
-// balance the upper-body movement in each character's own rig.
-export const WALK_CYCLE=1.22;
-export const WALK_SPEED=2.93;
-export function createAthleticWalk(THREE,walk,idle,rival=false){
- const clip=walk.clone(),duration=rival?1.29:WALK_CYCLE;
- const scale=duration/walk.duration;
- const relaxed=new Map(idle.tracks.map(t=>[t.name,t]));
- const amplitudes={LeftArm:rival?.75:.64,RightArm:rival?.91:.97,
- LeftForeArm:.70,RightForeArm:.79,LeftShoulder:.72,RightShoulder:.72,
- LeftHand:.65,RightHand:.65,Spine:.83,Spine1:.82,Spine2:.76,Neck:.65,Head:.60};
- for(const track of clip.tracks){
-   track.scale(scale);
-   const key=track.name.split('.').at(-2);
-   const amp=amplitudes[key];
-   if(track.getValueSize()!==4||amp===undefined)continue;
-   const v=track.values,n=v.length/4;
-   const first=new THREE.Quaternion().fromArray(v),q=new THREE.Quaternion();
-   const mean=new THREE.Quaternion(0,0,0,0);
-   for(let i=0;i<n-1;i++){
-     q.fromArray(v,i*4);const sign=q.dot(first)<0?-1:1;
-     mean.x+=q.x*sign;mean.y+=q.y*sign;mean.z+=q.z*sign;mean.w+=q.w*sign;
+// Brisk locomotion for the imported 69-joint fighters.
+// Both source clips are captured motion baked for each model's own skeleton.
+export const WALK_CYCLE=.84;
+export const WALK_SPEED=4.35;
+export const RUN_CYCLE=.46;
+export const RUN_SPEED=12;
+export const RIVAL_WALK_CYCLE=.94;
+const phaseOffset=.13; // aligns the right-foot forward pose of the two source clips
+const mixAmount=name=>{
+ if(/(?:UpLeg|Leg|Foot|ToeBase)$/.test(name))return .16;
+ if(/(?:Arm|ForeArm|Shoulder)$/.test(name))return .52;
+ if(/(?:Spine[12]?|Hips)$/.test(name))return .32;
+ if(/(?:Neck|Head)$/.test(name))return .20;
+ if(/Hand$/.test(name))return .32;
+ return .08;
+};
+const lerp=(a,b,t)=>a+(b-a)*t;
+export function createAthleticWalk(THREE,walk,run,rival=false){
+ const duration=rival?RIVAL_WALK_CYCLE:WALK_CYCLE;
+ const steps=48,times=Array.from({length:steps+1},(_,i)=>duration*i/steps);
+ const running=new Map(run.tracks.map(t=>[t.name,t]));
+ const tracks=walk.tracks.map(original=>{
+  const other=running.get(original.name);
+  const key=original.name.split('.').at(-2);
+  const size=original.getValueSize();
+  const a=original.createInterpolant(),b=other?.createInterpolant();
+  const values=[],qa=new THREE.Quaternion(),qb=new THREE.Quaternion(),previous=new THREE.Quaternion();
+  for(let i=0;i<=steps;i++){
+   const p=i/steps;
+   const u=a.evaluate(walk.duration*p);
+   const v=b?.evaluate(run.duration*((p+phaseOffset)%1));
+   if(size===4){
+    qa.fromArray(u).normalize();
+    if(v)qa.slerp(qb.fromArray(v).normalize(),mixAmount(key));
+    if(i&&qa.dot(previous)<0)qa.set(-qa.x,-qa.y,-qa.z,-qa.w);
+    previous.copy(qa);
+    values.push(qa.x,qa.y,qa.z,qa.w);
+   }else{
+    for(let j=0;j<size;j++)values.push(v?lerp(u[j],v[j],.12):u[j]);
    }
-   mean.normalize();
-   const center=mean.clone(),rest=relaxed.get(track.name);
-   if(rest&&/Arm$|Shoulder$|Hand$/.test(key)){
-     // Small bias towards the model's own relaxed idle posture.
-     center.slerp(new THREE.Quaternion().fromArray(rest.values).normalize(),key.endsWith('ForeArm')?.23:.16);
-   }
-   const inv=mean.clone().invert(),delta=new THREE.Quaternion(),identity=new THREE.Quaternion();
-   for(let i=0;i<n;i++){
-     q.fromArray(v,i*4).normalize();
-     delta.copy(inv).multiply(q);
-     if(delta.w<0)delta.set(-delta.x,-delta.y,-delta.z,-delta.w);
-     q.copy(center).multiply(identity.clone().slerp(delta,amp)).normalize();
-     if(i&&q.dot(new THREE.Quaternion().fromArray(v,(i-1)*4))<0)q.set(-q.x,-q.y,-q.z,-q.w);
-     q.toArray(v,i*4);
-   }
-   // Captured loop has a tiny seam. Close it without changing leg trajectories.
-   v.set(v.subarray(0,4),v.length-4);
- }
- clip.name='Walk';clip.duration=duration;
- return clip;
+  }
+  // Ensure a continuous cyclic seam, including hips and legs.
+  if(size===4){
+   qa.fromArray(values,values.length-8);qb.fromArray(values);
+   if(qa.dot(qb)<0)qb.set(-qb.x,-qb.y,-qb.z,-qb.w);
+   qb.toArray(values,values.length-4);
+  }else for(let j=0;j<size;j++)values[values.length-size+j]=values[j];
+  const track=original.clone();
+  track.times=Float32Array.from(times);track.values=Float32Array.from(values);
+  return track;
+ });
+ return new THREE.AnimationClip('Walk',duration,tracks);
+}
+export function createFastRun(run){
+ const clip=run.clone();
+ for(const t of clip.tracks)t.scale(RUN_CYCLE/run.duration);
+ clip.name='Run';clip.duration=RUN_CYCLE;return clip;
+}
+export function locomotionRate(speed,sprinting,preview=false){
+ if(preview)return 1;
+ return Math.max(.12,Math.min(1.2,speed/(sprinting?RUN_SPEED:WALK_SPEED)));
 }

@@ -479,6 +479,7 @@ export function createCombatSystem(THREE,scene,player,opponentVisual=null,enemyM
         rivalActions[next].reset().fadeIn(.15).play();
         rivalState=next;
       }
+      if(next==='Walk')rivalActions.Walk.setEffectiveTimeScale(Math.max(.35,Math.min(1.2,(2.1+Math.min(1.4,state.round*.11))/3.9)));
       rivalMixer.update(dtSafe);
     }
     if(!rivalMixer)for(const [name,part] of Object.entries(poseParts)){

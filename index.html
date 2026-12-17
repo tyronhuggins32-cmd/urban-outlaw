@@ -205,7 +205,7 @@
     </section>
     <button type="button" id="openMenu" aria-label="Return to brawler selection menu">MENU</button>
     <div class="ui brand"><div class="eyebrow">Arena fighter</div><h1>URBAN <span>OUTLAW</span></h1></div>
-    <div class="ui version"><span class="dot"></span> BUILD 11.1 · ATHLETIC MOTION</div>
+    <div class="ui version"><span class="dot"></span> BUILD 11.2 · FAST LOCOMOTION</div>
     <button id="touchToggle" type="button" aria-label="Hide touchscreen controls" aria-pressed="false">TOUCH: ON</button>
     <div id="controllerStatus" role="status" aria-live="polite">CONTROLLER CONNECTED</div>
     <div class="ui hint"><strong>WASD move · F bolt · G burst · C dash · V ring</strong><p>Space jump · L guard · L2 + □ △ ○ L1 powers</p></div>
@@ -383,7 +383,8 @@
         let enemyWalkData = null;
         let enemyClipFactory = null;
         let fluidClipFactory = null;
-        let walkSpeed = 3.35, runSpeed=7.7;
+        let walkSpeed = 4.35, runSpeed=12;
+        let animationSpeedFor=(speed,run,preview)=>preview?1:Math.max(.12,speed/(run?runSpeed:walkSpeed));
         let motionStep=(x,z,tx,tz)=>({x:tx,z:tz});
         let animationActions = {};
         let activeAnimation = '';
@@ -392,7 +393,7 @@
           if (!animationMixer || activeAnimation === state || !animationActions[state]) return;
           const oldAction = animationActions[activeAnimation];
           const combatAction=['Ready','Light','Cross','Heavy','Kick','Sweep','Guard','Dodge','Slip','Parry','Hit'].includes(state);
-          const blend=combatAction || ['Ready','Light','Cross','Heavy','Kick','Sweep','Guard','Dodge','Slip','Parry','Hit'].includes(activeAnimation) ? .095 : state === 'Jump' || state === 'Land' ? .09 : .24;
+          const blend=combatAction || ['Ready','Light','Cross','Heavy','Kick','Sweep','Guard','Dodge','Slip','Parry','Hit'].includes(activeAnimation) ? .095 : state === 'Jump' || state === 'Land' ? .09 : .13;
           if (oldAction) oldAction.fadeOut(blend);
           const nextAction = animationActions[state];
           nextAction.reset().setEffectiveWeight(1).setEffectiveTimeScale(1);
@@ -411,9 +412,10 @@
         try {
           const {stepVelocity,MOTION}=await import('./scripts/elemental-fighter.js?v=3');
           const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
-          const {loadSculptedFighter,importedLocomotion,importedCombat}=await import('./scripts/sculpted-fighters.js?v=2');
-          const {WALK_SPEED}=await import('./scripts/athletic-walk.js?v=1');
-          motionStep=stepVelocity;walkSpeed=WALK_SPEED;runSpeed=MOTION.runSpeed;
+          const {loadSculptedFighter,importedLocomotion,importedCombat}=await import('./scripts/sculpted-fighters.js?v=3');
+          const {WALK_SPEED,RUN_SPEED,locomotionRate}=await import('./scripts/athletic-walk.js?v=2');
+          motionStep=stepVelocity;walkSpeed=WALK_SPEED;runSpeed=RUN_SPEED;
+          animationSpeedFor=locomotionRate;
           fluidClipFactory=importedCombat;
           enemyClipFactory=importedLocomotion;
           enemyWalkData={imported:true};
@@ -434,7 +436,7 @@
           imported.traverse(o=>{if(o.isMesh){meshCount++;tris+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});
           const bounds=new THREE.Box3().setFromObject(imported);
           Object.assign(document.getElementById('game').dataset,{
-            character:'sculpted-ember-v1',modelType:'imported-textured-humanoid',surface:imported.userData.surface,gait:'relaxed-athletic-v1',walkCycle:imported.userData.nativeClips.get('Walk').duration.toFixed(2),texturedMeshes:String(imported.userData.texturedMeshes),
+            character:'sculpted-ember-v1',modelType:'imported-textured-humanoid',surface:imported.userData.surface,gait:'brisk-blended-v2',walkCycle:imported.userData.nativeClips.get('Walk').duration.toFixed(2),runCycle:imported.userData.nativeClips.get('Run').duration.toFixed(2),walkSpeed:String(walkSpeed),runSpeed:String(runSpeed),texturedMeshes:String(imported.userData.texturedMeshes),
             rigJoints:String(imported.userData.rigJoints),skinnedMeshes:String(imported.userData.skinnedMeshes),
             triangles:String(Math.round(tris)),meshGroups:String(meshCount),
             meshHeight:bounds.getSize(new THREE.Vector3()).y.toFixed(2),
@@ -483,7 +485,7 @@
           document.getElementById('game').appendChild(warning);
         }
         if(!reviewMode) {
-          const {createCombatArena,createCombatSystem}=await import('./scripts/arena-combat.js?v=4');
+          const {createCombatArena,createCombatSystem}=await import('./scripts/arena-combat.js?v=5');
           const {createClipArena,createElementalDuel}=await import('./scripts/clip-arena.js?v=1');
           const stage=createClipArena(THREE,scene);
           combat=createCombatSystem(THREE,scene,player,opponentVisual,{walkData:enemyWalkData,createReferenceClips:enemyClipFactory,createCombatClips:fluidClipFactory});
@@ -835,7 +837,7 @@
             if((elementalAnimation||combatAnimation) && !ninjaRunPreview && !airborne && !wasAirborne && landingSeconds<=0)nextAnimation=elementalAnimation||combatAnimation;
             setCharacterAnimation(nextAnimation);
             if(nextAnimation==='Walk'||nextAnimation==='Run'){
-              animationActions[nextAnimation].setEffectiveTimeScale(Math.max(.15,Math.min(1.22,(walkPreview||ninjaRunPreview)?1:actualSpeed/(nextAnimation==='Run'?runSpeed:walkSpeed))));
+              animationActions[nextAnimation].setEffectiveTimeScale(animationSpeedFor(actualSpeed,nextAnimation==='Run',walkPreview||ninjaRunPreview));
             }
             animationMixer.update(dt);
             wasAirborne=airborne;

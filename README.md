@@ -1,3 +1,7 @@
+## Build 11.2 — Faster locomotion
+
+Brisk walk at 4.35 world units/sec (0.84 s cycle), sprint at 12 units/sec (0.46 s cycle). New walking poses blend phase-aligned captured walk and run motion; upper body and leg motion both change. Animation playback tracks player movement speed, transitions are shorter, and the rival's slower approach has separate playback scaling. Approved GLBs and combat clips unchanged. Review walking with `?review=1&walk=1`, sprinting with `?review=1&run=1`.
+
 ## Build 11.1 — Approved models and new athletic walk
 
 Promotes both approved textured MakeHuman GLBs unchanged from the preview branch. The walk uses a re-timed captured cycle (1.22 seconds, 2.93 game units/sec for the player) with balanced arm swing and steadier head and chest; the rival uses a slightly slower 1.29-second cycle. Existing lower-body captured poses, running, jumping and combat clips are retained. Inspect walking in the model viewer with `?review=1&walk=1`. Active CI validates the imported assets and gait, rather than requiring the retired procedural body.
