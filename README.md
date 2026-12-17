@@ -1,3 +1,7 @@
+## Build 11.0 — Artist-mesh replacement preview
+
+Replaces the runtime primitive anatomy with offline-generated MakeHuman-based GLBs. Both fighters are adult shirtless athletes with cropped dark trousers, barefoot, close-cropped hair, UV skin textures and full game rigs. Build pipeline uses Ara 3D Gen at pinned commit 47e0c160a00bdfe2a4233bcf5dc6b4a61edef78f (MIT); MakeHuman system data is CC0. Walk/run and applicable clips use CMU Graphics Lab Motion Capture Database data (NSF EIA-0196217) as documented in Ara's export license; no reselling motion data separately. Original gameplay and controller code are retained. This is a reconstruction of the clip's character style, not the original game's exact asset.
+
 ## Build 10.1 — Fighter mesh overhaul
 
 Both fighters use welded volumetric upper-body and trousers meshes with smooth bone weights, modeled facial contours, eye detail and procedural micro-relief materials. The original 32-joint skeleton, IK gait, and elemental duel are retained. The models remain stylized procedural assets, not exact recreations of the reference video.

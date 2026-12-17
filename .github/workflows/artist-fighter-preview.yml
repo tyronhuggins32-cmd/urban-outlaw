@@ -1,0 +1,98 @@
+name: Build artist-mesh fighter preview
+on:
+  push:
+    branches: [model-overhaul/artist-mesh-v1]
+    paths:
+      - '.github/workflows/artist-fighter-preview.yml'
+      - 'scripts/export-artist-fighters.ts'
+      - 'scripts/sculpted-fighters.js'
+      - 'tests/artist-fighter-preview.cjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          repository: olatunde85/3d-gen
+          ref: 47e0c160a00bdfe2a4233bcf5dc6b4a61edef78f
+          path: _generator
+          persist-credentials: false
+      - name: Build real skinned fighter GLBs
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp scripts/export-artist-fighters.ts _generator/scripts/export-urban-outlaw.ts
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('_generator/src/core/garments/catalog.ts')
+          s=p.read_text()
+          a=s.index("id: 'trousers',")
+          b=s.index("id: 'wrapper_long',",a)
+          section=s[a:b]
+          assert 'v.t < 0.93' in section
+          p.write_text(s[:a]+section.replace('v.t < 0.93','v.t < 0.58')+s[b:])
+          PY
+          mkdir -p assets/fighters
+          cd _generator
+          npm ci --no-audit --no-fund
+          if ! npx --no-install tsx scripts/export-urban-outlaw.ts ../assets/fighters; then
+            npx --no-install tsx scripts/setup-assets.ts
+            LOCAL_ASSETS=1 npx --no-install tsx scripts/export-urban-outlaw.ts ../assets/fighters
+          fi
+      - name: Validate asset data
+        run: python3 scripts/validate-artist-glb.py
+      - name: Install browser tester
+        run: |
+          npm install --no-save playwright@1.56.0 three@0.166.1
+          npx playwright install chromium
+      - name: Verify both imported fighters and capture actual gameplay
+        run: |
+          python3 -m http.server 8000 >/tmp/urban-server.log 2>&1 &
+          sleep 2
+          node tests/elemental-abilities.cjs
+          node tests/artist-fighter-preview.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sculpted-fighter-review
+          path: |
+            assets/fighters/*.glb
+            urban-fighter-*.png
+            urban-3d-test.png
+            urban-earth-test.png
+            urban-main-menu.png
+          if-no-files-found: warn
+  store-verified-assets:
+    needs: build-and-test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: model-overhaul/artist-mesh-v1
+      - uses: actions/download-artifact@v4
+        with:
+          name: sculpted-fighter-review
+          path: _verified
+      - name: Commit only validated model files to preview branch
+        run: |
+          set -euo pipefail
+          mkdir -p assets/fighters
+          cp _verified/assets/fighters/ember.glb _verified/assets/fighters/earth.glb assets/fighters/
+          python3 scripts/validate-artist-glb.py
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/fighters/ember.glb assets/fighters/earth.glb
+          git diff --cached --quiet || git commit -m "Add verified textured and animated MakeHuman fighters"
+          git push origin HEAD:model-overhaul/artist-mesh-v1
