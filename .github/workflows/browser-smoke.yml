@@ -1,18 +1,18 @@
-name: Verify Urban Outlaw Fighter
+name: Verify Urban Outlaw imported fighters
 on:
-  workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - 'index.html'
-      - 'scripts/clip-arena.js'
-      - 'tests/elemental-abilities.cjs'
-      - 'scripts/elemental-fighter.js'
+      - 'assets/fighters/**'
+      - 'scripts/sculpted-fighters.js'
+      - 'scripts/athletic-walk.js'
       - 'scripts/arena-combat.js'
-      - 'scripts/fluid-combat-clips.js'
-      - 'tests/browser-smoke.cjs'
-      - 'tests/fighter-motion.cjs'
-      - 'tests/fighter-mesh.cjs'
+      - 'scripts/clip-arena.js'
+      - 'tests/artist-fighter-preview.cjs'
+      - 'tests/sculpted-walk.cjs'
       - '.github/workflows/browser-smoke.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -26,21 +26,23 @@ jobs:
           node-version: '22'
       - run: npm install --no-save playwright@1.56.0 three@0.166.1
       - run: npx playwright install chromium
-      - name: Verify new skinned fighter and combat
+      - name: Validate approved GLBs and new walk
+        run: |
+          python3 scripts/validate-artist-glb.py
+          node tests/sculpted-walk.cjs
+          node tests/elemental-abilities.cjs
+      - name: Test live game flow and walk review
         run: |
           python3 -m http.server 8000 >/tmp/urban-server.log 2>&1 &
           sleep 2
-          node tests/elemental-abilities.cjs
-          node tests/fighter-motion.cjs
-          node tests/fighter-mesh.cjs
-          node tests/browser-smoke.cjs
+          node tests/artist-fighter-preview.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: urban-elemental-fighter-preview
+          name: urban-11-1-review
           path: |
+            urban-fighter-*.png
             urban-3d-test.png
             urban-earth-test.png
             urban-main-menu.png
-            urban-fighter-*.png
-          if-no-files-found: ignore
+          if-no-files-found: warn

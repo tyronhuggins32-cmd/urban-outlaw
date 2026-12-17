@@ -205,7 +205,7 @@
     </section>
     <button type="button" id="openMenu" aria-label="Return to brawler selection menu">MENU</button>
     <div class="ui brand"><div class="eyebrow">Arena fighter</div><h1>URBAN <span>OUTLAW</span></h1></div>
-    <div class="ui version"><span class="dot"></span> BUILD 11.0 · SCULPTED FIGHTERS</div>
+    <div class="ui version"><span class="dot"></span> BUILD 11.1 · ATHLETIC MOTION</div>
     <button id="touchToggle" type="button" aria-label="Hide touchscreen controls" aria-pressed="false">TOUCH: ON</button>
     <div id="controllerStatus" role="status" aria-live="polite">CONTROLLER CONNECTED</div>
     <div class="ui hint"><strong>WASD move · F bolt · G burst · C dash · V ring</strong><p>Space jump · L guard · L2 + □ △ ○ L1 powers</p></div>
@@ -312,6 +312,7 @@
         const reviewMode = new URLSearchParams(location.search).get('review') === '1';
         const headReviewMode = reviewMode && new URLSearchParams(location.search).get('head')==='1';
         const ninjaRunPreview = reviewMode && new URLSearchParams(location.search).get('run')==='1';
+        const walkPreview = reviewMode && new URLSearchParams(location.search).get('walk')==='1';
         if(headReviewMode)document.getElementById('game').dataset.headReview='active';
         document.getElementById('game').classList.toggle('review', reviewMode);
         if (reviewMode) document.getElementById('game').dataset.reviewView = 'front';
@@ -410,8 +411,9 @@
         try {
           const {stepVelocity,MOTION}=await import('./scripts/elemental-fighter.js?v=3');
           const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
-          const {loadSculptedFighter,importedLocomotion,importedCombat}=await import('./scripts/sculpted-fighters.js?v=1');
-          motionStep=stepVelocity;walkSpeed=MOTION.walkSpeed;runSpeed=MOTION.runSpeed;
+          const {loadSculptedFighter,importedLocomotion,importedCombat}=await import('./scripts/sculpted-fighters.js?v=2');
+          const {WALK_SPEED}=await import('./scripts/athletic-walk.js?v=1');
+          motionStep=stepVelocity;walkSpeed=WALK_SPEED;runSpeed=MOTION.runSpeed;
           fluidClipFactory=importedCombat;
           enemyClipFactory=importedLocomotion;
           enemyWalkData={imported:true};
@@ -432,7 +434,7 @@
           imported.traverse(o=>{if(o.isMesh){meshCount++;tris+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});
           const bounds=new THREE.Box3().setFromObject(imported);
           Object.assign(document.getElementById('game').dataset,{
-            character:'sculpted-ember-v1',modelType:'imported-textured-humanoid',surface:imported.userData.surface,gait:'native-mocap',texturedMeshes:String(imported.userData.texturedMeshes),
+            character:'sculpted-ember-v1',modelType:'imported-textured-humanoid',surface:imported.userData.surface,gait:'relaxed-athletic-v1',walkCycle:imported.userData.nativeClips.get('Walk').duration.toFixed(2),texturedMeshes:String(imported.userData.texturedMeshes),
             rigJoints:String(imported.userData.rigJoints),skinnedMeshes:String(imported.userData.skinnedMeshes),
             triangles:String(Math.round(tris)),meshGroups:String(meshCount),
             meshHeight:bounds.getSize(new THREE.Vector3()).y.toFixed(2),
@@ -441,7 +443,7 @@
             enemyModel:'sculpted-earth-v1'
           });
           if(imported.userData.skinnedMeshes<1)throw Error('Imported fighter skin missing');
-          setCharacterAnimation(ninjaRunPreview?'Run':'Idle');
+          setCharacterAnimation(ninjaRunPreview?'Run':walkPreview?'Walk':'Idle');
         } catch (error) {
           console.error('Could not build new fighter:', error);
           document.getElementById('game').dataset.character = 'fallback';
@@ -614,7 +616,7 @@
           if (animationMixer) setCharacterAnimation('Idle');
         };
 
-        let orbit = ninjaRunPreview ? Math.PI/2 : 0; // Fixed side camera for dedicated run inspection.
+        let orbit = (ninjaRunPreview||walkPreview) ? Math.PI/2 : 0; // Fixed side camera for dedicated run inspection.
         let elevation = reviewMode ? .10 : .48, distance = headReviewMode ? 2.55 : reviewMode ? 7.5 : 14.2;
         const reviewAngles = {front:0, side:Math.PI/2, back:Math.PI, hero:-Math.PI/4};
         for (const button of document.querySelectorAll('[data-review-angle]')) {
@@ -816,6 +818,8 @@
             let nextAnimation;
             if (ninjaRunPreview) {
               nextAnimation='Run';
+            } else if(walkPreview){
+              nextAnimation='Walk';
             } else if (airborne) {
               landingSeconds=0;
               nextAnimation='Jump';
@@ -831,7 +835,7 @@
             if((elementalAnimation||combatAnimation) && !ninjaRunPreview && !airborne && !wasAirborne && landingSeconds<=0)nextAnimation=elementalAnimation||combatAnimation;
             setCharacterAnimation(nextAnimation);
             if(nextAnimation==='Walk'||nextAnimation==='Run'){
-              animationActions[nextAnimation].setEffectiveTimeScale(Math.max(.15,Math.min(1.22,actualSpeed/(nextAnimation==='Run'?runSpeed:walkSpeed))));
+              animationActions[nextAnimation].setEffectiveTimeScale(Math.max(.15,Math.min(1.22,(walkPreview||ninjaRunPreview)?1:actualSpeed/(nextAnimation==='Run'?runSpeed:walkSpeed))));
             }
             animationMixer.update(dt);
             wasAirborne=airborne;

@@ -1,3 +1,7 @@
+## Build 11.1 — Approved models and new athletic walk
+
+Promotes both approved textured MakeHuman GLBs unchanged from the preview branch. The walk uses a re-timed captured cycle (1.22 seconds, 2.93 game units/sec for the player) with balanced arm swing and steadier head and chest; the rival uses a slightly slower 1.29-second cycle. Existing lower-body captured poses, running, jumping and combat clips are retained. Inspect walking in the model viewer with `?review=1&walk=1`. Active CI validates the imported assets and gait, rather than requiring the retired procedural body.
+
 ## Build 11.0 — Artist-mesh replacement preview
 
 Replaces the runtime primitive anatomy with offline-generated MakeHuman-based GLBs. Both fighters are adult shirtless athletes with cropped dark trousers, barefoot, close-cropped hair, UV skin textures and full game rigs. Build pipeline uses Ara 3D Gen at pinned commit 47e0c160a00bdfe2a4233bcf5dc6b4a61edef78f (MIT); MakeHuman system data is CC0. Walk/run and applicable clips use CMU Graphics Lab Motion Capture Database data (NSF EIA-0196217) as documented in Ara's export license; no reselling motion data separately. Original gameplay and controller code are retained. This is a reconstruction of the clip's character style, not the original game's exact asset.
