@@ -1,3 +1,7 @@
+## Build 10.1 — Fighter mesh overhaul
+
+Both fighters use welded volumetric upper-body and trousers meshes with smooth bone weights, modeled facial contours, eye detail and procedural micro-relief materials. The original 32-joint skeleton, IK gait, and elemental duel are retained. The models remain stylized procedural assets, not exact recreations of the reference video.
+
 # Urban Outlaw — Build 10.0: Fire vs Earth
 
 Clip-inspired playable prototype: indoor blue tiled training hall, central yin-yang emblem, colored banners, destructible cover, fire bolt/burst/ring and flame dash, AI earth formations, stamina and fire energy, existing skeletal locomotion and melee. Fire powers: F/G/C/V, or hold L2 and use Square/Triangle/Circle/L1. Touch buttons available. The player is Ember; the AI is an Earth rival. Fire and earth effects use original stylized geometry and particles. No claim of exact asset or motion-capture fidelity. Multiplayer, true rigid-body ragdolls, other elemental styles and polished VFX remain future work.

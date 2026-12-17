@@ -205,7 +205,7 @@
     </section>
     <button type="button" id="openMenu" aria-label="Return to brawler selection menu">MENU</button>
     <div class="ui brand"><div class="eyebrow">Arena fighter</div><h1>URBAN <span>OUTLAW</span></h1></div>
-    <div class="ui version"><span class="dot"></span> BUILD 10.0 · FIRE VS EARTH</div>
+    <div class="ui version"><span class="dot"></span> BUILD 10.1 · FIGHTER OVERHAUL</div>
     <button id="touchToggle" type="button" aria-label="Hide touchscreen controls" aria-pressed="false">TOUCH: ON</button>
     <div id="controllerStatus" role="status" aria-live="polite">CONTROLLER CONNECTED</div>
     <div class="ui hint"><strong>WASD move · F bolt · G burst · C dash · V ring</strong><p>Space jump · L guard · L2 + □ △ ○ L1 powers</p></div>
@@ -408,7 +408,7 @@
         const loaderMessage = 'Building new arena fighter…';
         loading.textContent=loaderMessage;
         try {
-          const {createElementalFighter,createFighterLocomotion,stepVelocity,MOTION}=await import('./scripts/elemental-fighter.js?v=2');
+          const {createElementalFighter,createFighterLocomotion,stepVelocity,MOTION}=await import('./scripts/elemental-fighter.js?v=3');
           motionStep=stepVelocity;walkSpeed=MOTION.walkSpeed;runSpeed=MOTION.runSpeed;
           const {createFluidCombatClips}=await import('./scripts/fluid-combat-clips.js?v=2');
           fluidClipFactory=createFluidCombatClips;
@@ -431,13 +431,13 @@
           imported.traverse(o=>{if(o.isMesh){meshCount++;tris+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});
           const bounds=new THREE.Box3().setFromObject(imported);
           Object.assign(document.getElementById('game').dataset,{
-            character:'elemental-fighter-v2',modelType:'original-skinned-fighter',gait:'stance-ik-v2',
+            character:'elemental-fighter-v3',modelType:'original-skinned-fighter',surface:imported.userData.surface,gait:'stance-ik-v2',
             rigJoints:String(imported.userData.rigJoints),skinnedMeshes:String(imported.userData.skinnedMeshes),
             triangles:String(Math.round(tris)),meshGroups:String(meshCount),
             meshHeight:bounds.getSize(new THREE.Vector3()).y.toFixed(2),
             animationClips:rig.clips.map(c=>c.name).join(','),
             combatClips:combatClips.map(c=>c.name).join(','),
-            enemyModel:'elemental-rival-v2'
+            enemyModel:'elemental-rival-v3'
           });
           if(imported.userData.skinnedMeshes<6)throw Error('New fighter skin missing');
           setCharacterAnimation(ninjaRunPreview?'Run':'Idle');

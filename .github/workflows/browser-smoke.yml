@@ -11,6 +11,7 @@ on:
       - 'scripts/fluid-combat-clips.js'
       - 'tests/browser-smoke.cjs'
       - 'tests/fighter-motion.cjs'
+      - 'tests/fighter-mesh.cjs'
       - '.github/workflows/browser-smoke.yml'
 permissions:
   contents: read
@@ -23,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save playwright@1.56.0
+      - run: npm install --no-save playwright@1.56.0 three@0.166.1
       - run: npx playwright install chromium
       - name: Verify new skinned fighter and combat
         run: |
@@ -31,6 +32,7 @@ jobs:
           sleep 2
           node tests/elemental-abilities.cjs
           node tests/fighter-motion.cjs
+          node tests/fighter-mesh.cjs
           node tests/browser-smoke.cjs
       - uses: actions/upload-artifact@v4
         if: always()
@@ -40,4 +42,5 @@ jobs:
             urban-3d-test.png
             urban-earth-test.png
             urban-main-menu.png
+            urban-fighter-*.png
           if-no-files-found: ignore
