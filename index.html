@@ -171,12 +171,12 @@
       <div class="menu-shell">
         <header class="menu-top">
           <div class="menu-logo">URBAN <strong>OUTLAW</strong></div>
-          <div class="menu-build">ARENA FIGHT · ROSTER 01</div>
+          <div class="menu-build">FREE PRACTICE · ROSTER 01</div>
         </header>
         <div class="menu-intro">
           <div class="menu-step">01 / CHARACTER SELECT</div>
           <h2 id="brawlerTitle">PICK UR <br><span>BRAWLER</span></h2>
-          <p class="menu-subtitle">Fire versus Earth. Duel through breakable cover and rising stone formations.</p>
+          <p class="menu-subtitle">Solo training. Explore the hall, test movement and practice fire abilities.</p>
         </div>
         <div class="menu-selection">
           <h3 class="menu-selection-label">AVAILABLE BRAWLERS</h3>
@@ -205,21 +205,12 @@
     </section>
     <button type="button" id="openMenu" aria-label="Return to brawler selection menu">MENU</button>
     <div class="ui brand"><div class="eyebrow">Arena fighter</div><h1>URBAN <span>OUTLAW</span></h1></div>
-    <div class="ui version"><span class="dot"></span> BUILD 11.2 · FAST LOCOMOTION</div>
+    <div class="ui version"><span class="dot"></span> BUILD 11.3 · SOLO PRACTICE</div>
     <button id="touchToggle" type="button" aria-label="Hide touchscreen controls" aria-pressed="false">TOUCH: ON</button>
     <div id="controllerStatus" role="status" aria-live="polite">CONTROLLER CONNECTED</div>
     <div class="ui hint"><strong>WASD move · F bolt · G burst · C dash · V ring</strong><p>Space jump · L guard · L2 + □ △ ○ L1 powers</p></div>
-    <div class="ui help">FIRE VS EARTH · TRAINING HALL</div>
+    <div class="ui help">SOLO PRACTICE · TRAINING HALL</div>
     <div class="ui animation-status" id="animationStatus">FIGHTER · IDLE</div>
-    <section id="combatHUD" aria-label="Combat match status" hidden>
-      <div class="fight-top"><span id="combatRound">ROUND 1 · WINS 0</span><strong id="combatCombo"></strong></div>
-      <div class="fight-label">YOU · EMBER</div>
-      <div class="fight-meter"><span id="playerHealthFill"></span></div>
-      <div class="fight-meter stamina"><span id="playerStaminaFill"></span></div>
-      <div class="fight-label" id="enemyName">SHADOW RIVAL · LV 1</div>
-      <div class="fight-meter enemy"><span id="enemyHealthFill"></span></div>
-      <div id="combatStatus">FIGHT READY</div>
-    </section>
     <div id="combatControls" aria-label="Touch combat controls">
       <button id="attackLight" type="button" aria-label="Quick punch">PUNCH</button>
       <button id="attackHeavy" type="button" aria-label="Heavy strike">HEAVY</button>
@@ -379,10 +370,6 @@
         let animationMixer = null;
         let combat = null, elemental = null;
         let wardrobe = null;
-        let opponentVisual = null;
-        let enemyWalkData = null;
-        let enemyClipFactory = null;
-        let fluidClipFactory = null;
         let walkSpeed = 4.35, runSpeed=12;
         let animationSpeedFor=(speed,run,preview)=>preview?1:Math.max(.12,speed/(run?runSpeed:walkSpeed));
         let motionStep=(x,z,tx,tz)=>({x:tx,z:tz});
@@ -396,7 +383,10 @@
           const blend=combatAction || ['Ready','Light','Cross','Heavy','Kick','Sweep','Guard','Dodge','Slip','Parry','Hit'].includes(activeAnimation) ? .095 : state === 'Jump' || state === 'Land' ? .09 : .13;
           if (oldAction) oldAction.fadeOut(blend);
           const nextAction = animationActions[state];
+          const gaitSwitch=oldAction&&['Walk','Run'].includes(activeAnimation)&&['Walk','Run'].includes(state);
+          const phase=gaitSwitch?(oldAction.time/oldAction.getClip().duration)%1:0;
           nextAction.reset().setEffectiveWeight(1).setEffectiveTimeScale(1);
+          if(gaitSwitch)nextAction.time=phase*nextAction.getClip().duration;
           nextAction.fadeIn(blend).play();
           activeAnimation = state;
           const gameData=document.getElementById('game').dataset;
@@ -412,15 +402,11 @@
         try {
           const {stepVelocity,MOTION}=await import('./scripts/elemental-fighter.js?v=3');
           const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
-          const {loadSculptedFighter,importedLocomotion,importedCombat}=await import('./scripts/sculpted-fighters.js?v=3');
-          const {WALK_SPEED,RUN_SPEED,locomotionRate}=await import('./scripts/athletic-walk.js?v=2');
+          const {loadSculptedFighter,importedLocomotion,importedCombat}=await import('./scripts/sculpted-fighters.js?v=4');
+          const {WALK_SPEED,RUN_SPEED,locomotionRate}=await import('./scripts/athletic-walk.js?v=3');
           motionStep=stepVelocity;walkSpeed=WALK_SPEED;runSpeed=RUN_SPEED;
           animationSpeedFor=locomotionRate;
-          fluidClipFactory=importedCombat;
-          enemyClipFactory=importedLocomotion;
-          enemyWalkData={imported:true};
-          const [imported,enemy]=await Promise.all([loadSculptedFighter(THREE,GLTFLoader,false),loadSculptedFighter(THREE,GLTFLoader,true)]);
-          opponentVisual=enemy;
+          const imported=await loadSculptedFighter(THREE,GLTFLoader,false);
           characterModel=imported;
           player.add(imported);
           const rig=importedLocomotion(THREE,imported);
@@ -436,13 +422,13 @@
           imported.traverse(o=>{if(o.isMesh){meshCount++;tris+=(o.geometry.index?.count||o.geometry.attributes.position.count)/3;}});
           const bounds=new THREE.Box3().setFromObject(imported);
           Object.assign(document.getElementById('game').dataset,{
-            character:'sculpted-ember-v1',modelType:'imported-textured-humanoid',surface:imported.userData.surface,gait:'brisk-blended-v2',walkCycle:imported.userData.nativeClips.get('Walk').duration.toFixed(2),runCycle:imported.userData.nativeClips.get('Run').duration.toFixed(2),walkSpeed:String(walkSpeed),runSpeed:String(runSpeed),texturedMeshes:String(imported.userData.texturedMeshes),
+            character:'sculpted-ember-v1',modelType:'imported-textured-humanoid',surface:imported.userData.surface,gait:'grounded-walk-v3',walkCycle:imported.userData.nativeClips.get('Walk').duration.toFixed(2),runCycle:imported.userData.nativeClips.get('Run').duration.toFixed(2),walkSpeed:String(walkSpeed),runSpeed:String(runSpeed),texturedMeshes:String(imported.userData.texturedMeshes),
             rigJoints:String(imported.userData.rigJoints),skinnedMeshes:String(imported.userData.skinnedMeshes),
             triangles:String(Math.round(tris)),meshGroups:String(meshCount),
             meshHeight:bounds.getSize(new THREE.Vector3()).y.toFixed(2),
             animationClips:rig.clips.map(c=>c.name).join(','),
             combatClips:combatClips.map(c=>c.name).join(','),
-            enemyModel:'sculpted-earth-v1'
+            enemyModel:'none',opponentCount:'0',mode:'solo-practice'
           });
           if(imported.userData.skinnedMeshes<1)throw Error('Imported fighter skin missing');
           setCharacterAnimation(ninjaRunPreview?'Run':walkPreview?'Walk':'Idle');
@@ -485,12 +471,12 @@
           document.getElementById('game').appendChild(warning);
         }
         if(!reviewMode) {
-          const {createCombatArena,createCombatSystem}=await import('./scripts/arena-combat.js?v=5');
-          const {createClipArena,createElementalDuel}=await import('./scripts/clip-arena.js?v=1');
+          const {createSoloPractice}=await import('./scripts/solo-practice.js?v=1');
+          const {createClipArena,createElementalDuel}=await import('./scripts/clip-arena.js?v=2');
           const stage=createClipArena(THREE,scene);
-          combat=createCombatSystem(THREE,scene,player,opponentVisual,{walkData:enemyWalkData,createReferenceClips:enemyClipFactory,createCombatClips:fluidClipFactory});
+          combat=createSoloPractice(player);
           elemental=createElementalDuel(THREE,scene,player,combat,stage);
-          document.getElementById('game').dataset.combatEngine='fire-earth-v1';
+          document.getElementById('game').dataset.combatEngine='solo-practice-v1';
         }
         function updateFallbackView(orbit, facing, moving) {
           if (!avatar) return;
@@ -788,15 +774,6 @@
             stride += dt * (sprinting ? 14 : 10.5) * Math.min(1, inputLength);
           }
           player.rotation.y = facing;
-          // Soft aim assistance during attacks, keeping close-range combat
-          // readable on a touchscreen while preserving manual movement.
-          if(combat?.state.attackType && combat.state.attackTime>0 &&
-             combat.state.attackType!=='Dodge' && player.position.distanceTo(combat.fighter.position)<5.2){
-            const target=Math.atan2(combat.fighter.position.x-player.position.x,
-                                    combat.fighter.position.z-player.position.z);
-            facing+=Math.atan2(Math.sin(target-facing),Math.cos(target-facing))*Math.min(1,dt*19);
-            player.rotation.y=facing;
-          }
           // Secondary animations now blend across 44 skinned rig joints.
           if (characterVisual) {
             characterVisual.position.y = moving ? Math.abs(Math.sin(stride)) * .035 : 0;
@@ -874,7 +851,7 @@
         startGameButton.textContent = 'START GAME';
         menuStatus.textContent = document.getElementById('game').dataset.character === 'fallback'
           ? 'Ready with simplified fallback character.'
-          : 'Ember ready. Face the Earth rival.';
+          : 'Ember ready. Explore the hall without an opponent.';
         gameRootMenu.dataset.selectedBrawler='ember';
         frame();
       } catch (err) {

@@ -1,4 +1,4 @@
-import {createAthleticWalk,createFastRun} from './athletic-walk.js?v=2';
+import {createAthleticWalk,createFastRun} from './athletic-walk.js?v=3';
 // Real imported MakeHuman character assets; no procedural anatomy or billboards.
 const MOTION_CLIPS=['Idle','Walk','Run','Jump','Land'];
 const COMBAT_CLIPS=['Ready','Light','Cross','Heavy','Kick','Sweep','Guard','Dodge','Slip','Parry','Hit'];
@@ -42,7 +42,7 @@ export async function loadSculptedFighter(THREE,GLTFLoader,rival=false){
  root.userData.surface='artist-authored-uv-mesh';
  root.userData.assetSource='makehuman';
  root.userData.nativeClips=clips;
- root.userData.walkStyle='brisk-blended-v2';
+ root.userData.walkStyle='grounded-walk-v3';
  root.userData.texturedMeshes=textured;
  return root;
 }

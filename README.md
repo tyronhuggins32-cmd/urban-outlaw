@@ -1,3 +1,7 @@
+## Build 11.3 — Solo practice and walking refinement
+
+No bot is loaded or spawned. The training hall, breakable cover, fire abilities, solo attack animations and controller support remain. Enemy HUD, automatic attacks, and targeting are removed from active gameplay. Walk speed remains 4.35, sprint 12; the walk uses stronger original mocap weighting, measured phase alignment and smoother transitions. Approved GLB unchanged.
+
 ## Build 11.2 — Faster locomotion
 
 Brisk walk at 4.35 world units/sec (0.84 s cycle), sprint at 12 units/sec (0.46 s cycle). New walking poses blend phase-aligned captured walk and run motion; upper body and leg motion both change. Animation playback tracks player movement speed, transitions are shorter, and the rival's slower approach has separate playback scaling. Approved GLBs and combat clips unchanged. Review walking with `?review=1&walk=1`, sprinting with `?review=1&run=1`.

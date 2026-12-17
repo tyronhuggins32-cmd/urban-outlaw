@@ -7,6 +7,8 @@ on:
       - 'assets/fighters/**'
       - 'scripts/sculpted-fighters.js'
       - 'scripts/athletic-walk.js'
+      - 'scripts/solo-practice.js'
+      - 'tests/solo-practice.cjs'
       - 'scripts/arena-combat.js'
       - 'scripts/clip-arena.js'
       - 'tests/artist-fighter-preview.cjs'
@@ -31,6 +33,7 @@ jobs:
           python3 scripts/validate-artist-glb.py
           node tests/sculpted-walk.cjs
           node tests/elemental-abilities.cjs
+          node tests/solo-practice.cjs
       - name: Test live game flow and walk review
         run: |
           python3 -m http.server 8000 >/tmp/urban-server.log 2>&1 &
@@ -39,10 +42,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: urban-11-1-review
+          name: urban-11-3-review
           path: |
             urban-fighter-*.png
             urban-3d-test.png
-            urban-earth-test.png
             urban-main-menu.png
           if-no-files-found: warn

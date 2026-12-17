@@ -106,18 +106,18 @@ export function createElementalDuel(T,scene,player,combat,stage){
   rocks.push({o,x,z,w:1.7,d:1.7,h,age:0,life:7.0,hit:false});return o;
  }
  function cast(key){
-  if(!cs.active||cs.health<=0||cs.enemyHealth<=0||!spendAbility(abilities,key))return false;
+  if(!cs.active||cs.health<=0||(enemy&&cs.enemyHealth<=0)||!spendAbility(abilities,key))return false;
   casts++;kind=key;pose=.32;const p=player.position.clone(),dir=aim();
   if(key==='bolt'){
    // Soft game aim assist when opponent is near the forward camera direction.
-   const to=enemy.position.clone().sub(p);to.y=0;
-   if(to.length()<25&&to.length()>.1&&dir.dot(to.clone().normalize())>-.25)dir.lerp(to.normalize(),.78).normalize();
+   if(enemy){const to=enemy.position.clone().sub(p);to.y=0;
+   if(to.length()<25&&to.length()>.1&&dir.dot(to.clone().normalize())>-.25)dir.lerp(to.normalize(),.78).normalize();}
    const o=new T.Mesh(sparkGeo,new T.MeshBasicMaterial({color:0xffb43b}));o.scale.set(.40,.40,.85);o.position.copy(p).addScaledVector(dir,1.15);o.position.y+=1.8;scene.add(o);
    shots.push({o,dir,life:1.35});sparks(o.position,15,3,.35);
   }else if(key==='burst'){
-   p.addScaledVector(dir,3);p.y=.1;wave(p,5.8);sparks(p.clone().add(new T.Vector3(0,.5,0)),100,9,1.1);hitCover(p,5.8,2);if(dist(p,enemy.position)<6.6)hurtEnemy(25,p);
+   p.addScaledVector(dir,3);p.y=.1;wave(p,5.8);sparks(p.clone().add(new T.Vector3(0,.5,0)),100,9,1.1);hitCover(p,5.8,2);if(enemy&&dist(p,enemy.position)<6.6)hurtEnemy(25,p);
   }else if(key==='ring'){
-   wave(p,7.5,0xff8026);for(let i=0;i<12;i++){const a=i*Math.PI/6;const q=p.clone().add(new T.Vector3(Math.cos(a)*3.7,.2,Math.sin(a)*3.7));sparks(q,10,4,1.1);}hitCover(p,7.5,2);if(dist(p,enemy.position)<7.5)hurtEnemy(21,p);
+   wave(p,7.5,0xff8026);for(let i=0;i<12;i++){const a=i*Math.PI/6;const q=p.clone().add(new T.Vector3(Math.cos(a)*3.7,.2,Math.sin(a)*3.7));sparks(q,10,4,1.1);}hitCover(p,7.5,2);if(enemy&&dist(p,enemy.position)<7.5)hurtEnemy(21,p);
   }else if(key==='dash'){
    dash=.48;dashDir.copy(dir);pose=.48;wave(p,2.2);sparks(p.clone().add(new T.Vector3(0,.35,0)),24,4,.5);
   }
@@ -147,9 +147,9 @@ export function createElementalDuel(T,scene,player,combat,stage){
  }
  function tick(dt,active){
   if(!active)return null;
-  if(cs.round!==lastRound||cs.wins<lastWins){clear();lastRound=cs.round;}lastWins=cs.wins;
+  if(enemy&&(cs.round!==lastRound||cs.wins<lastWins)){clear();lastRound=cs.round;}lastWins=cs.wins;
   dt=Math.min(.09,Math.max(0,dt));stepAbilities(abilities,dt);pose=Math.max(0,pose-dt);
-  if(cs.health>0&&cs.enemyHealth>0){
+  if(enemy&&cs.health>0&&cs.enemyHealth>0){
    enemyClock-=dt;if(enemyClock<=0){earthAttack();enemyClock=3.5+Math.random()*1.6;}
   }
   if(dash>0){dash=Math.max(0,dash-dt);player.position.addScaledVector(dashDir,18*dt);sparks(player.position.clone().add(new T.Vector3(0,.6,0)),7,2.6,.45);hitCover(player.position,1.6,2);}
@@ -157,16 +157,16 @@ export function createElementalDuel(T,scene,player,combat,stage){
    const b=shots[i];b.life-=dt;b.o.position.addScaledVector(b.dir,25*dt);sparks(b.o.position,3,1.7,.28);
    let impact=false;for(const o of stage.obstacles){if(!o.dead&&dist(b.o.position,o)<Math.max(o.w,o.d)*.54){hitCover(b.o.position,.7,1);impact=true;break;}}
    for(const r of rocks)if(r.age>.5&&dist(b.o.position,r)<1.1){impact=true;break;}
-   if(!impact&&dist(b.o.position,enemy.position)<1.05){hurtEnemy(12,b.o.position);impact=true;}
+   if(enemy&&!impact&&dist(b.o.position,enemy.position)<1.05){hurtEnemy(12,b.o.position);impact=true;}
    if(impact||b.life<=0){sparks(b.o.position,22,4,.55);remove(b.o);b.o.material.dispose();shots.splice(i,1);}
   }
   for(let i=rocks.length-1;i>=0;i--){const r=rocks[i];r.age+=dt;r.life-=dt;
    const rise=Math.min(1,Math.max(0,(r.age-.32)/.36));r.o.position.y=-r.h/2+rise*r.h*.97;
    if(rise>.75&&!r.hit&&dist(player.position,r)<1.55){r.hit=true;hurtPlayer(15,new T.Vector3(r.x,0,r.z));}
-   if(rise>.75){collide(player.position,r);collide(enemy.position,r);}
+   if(rise>.75){collide(player.position,r);if(enemy)collide(enemy.position,r);}
    if(r.life<.5)r.o.position.y-=dt*8;if(r.life<=0){remove(r.o);rocks.splice(i,1);}
   }
-  for(const o of stage.obstacles){if(player.position.y<o.h)collide(player.position,o);collide(enemy.position,o);}cap(player.position);cap(enemy.position);
+  for(const o of stage.obstacles){if(player.position.y<o.h)collide(player.position,o);if(enemy)collide(enemy.position,o);}cap(player.position);if(enemy)cap(enemy.position);
   for(let i=effects.length-1;i>=0;i--){const f=effects[i];f.life-=dt;
    if(f.ring){f.o.scale.setScalar(.3+f.ring*(1-Math.max(0,f.life/f.max)));f.o.material.opacity=Math.max(0,f.life/f.max);}
    else{f.o.position.addScaledVector(f.v,dt);f.v.y+=dt*.9;f.o.scale.setScalar(f.base*Math.max(.02,f.life/f.max));}
