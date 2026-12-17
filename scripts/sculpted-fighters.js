@@ -1,4 +1,5 @@
 import {createAthleticWalk,createFastRun} from './athletic-walk.js?v=3';
+import {buildPracticeAnimations,PUNCHES,GUARDS} from './practice-animations.js?v=1';
 // Real imported MakeHuman character assets; no procedural anatomy or billboards.
 const MOTION_CLIPS=['Idle','Walk','Run','Jump','Land'];
 const COMBAT_CLIPS=['Ready','Light','Cross','Heavy','Kick','Sweep','Guard','Dodge','Slip','Parry','Hit'];
@@ -37,6 +38,7 @@ export async function loadSculptedFighter(THREE,GLTFLoader,rival=false){
    for(const track of clip.tracks)track.scale(factor);
    clip.duration=duration;
  }
+ for(const clip of buildPracticeAnimations(THREE,root,clips))clips.set(clip.name,clip);
  root.userData.rigJoints=joints;
  root.userData.skinnedMeshes=skinnedMeshes;
  root.userData.surface='artist-authored-uv-mesh';
@@ -47,4 +49,4 @@ export async function loadSculptedFighter(THREE,GLTFLoader,rival=false){
  return root;
 }
 export function importedLocomotion(THREE,root){return {clips:MOTION_CLIPS.map(n=>root.userData.nativeClips.get(n))};}
-export function importedCombat(THREE,root){return COMBAT_CLIPS.map(n=>root.userData.nativeClips.get(n));}
+export function importedCombat(THREE,root){return [...COMBAT_CLIPS,...PUNCHES,...GUARDS].map(n=>root.userData.nativeClips.get(n));}

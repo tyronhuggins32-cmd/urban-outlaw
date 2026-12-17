@@ -26,8 +26,19 @@ const { chromium } = require('playwright');
  await page.waitForFunction(()=>document.querySelector('#game').dataset.animation==='walk'&&+document.querySelector('#game').dataset.moveSpeed>3.9,null,{timeout:10000});
  await page.waitForTimeout(650);await page.keyboard.up('w');
  await page.waitForFunction(initial=>document.querySelector('#game').dataset.combatPlayerPosition!==initial,initial,{timeout:10000});
- await page.keyboard.press('j');
- await page.waitForFunction(()=>+document.querySelector('#game').dataset.combatAttacksStarted>0,null,{timeout:10000});
+ for(let i=1;i<=6;i++){
+  await page.keyboard.press('j');
+  await page.waitForFunction(n=>document.querySelector('#game').dataset.animation==='punch'+n,i,{timeout:10000});
+  if(i===3)await page.screenshot({path:'urban-fighter-punch.png'});
+  await page.waitForFunction(()=>document.querySelector('#game').dataset.combatAttack==='none',null,{timeout:10000});
+ }
+ for(let i=1;i<=3;i++){
+  await page.keyboard.down('l');
+  await page.waitForFunction(n=>document.querySelector('#game').dataset.animation==='guard'+n,i,{timeout:10000});
+  if(i===2)await page.screenshot({path:'urban-fighter-guard.png'});
+  await page.keyboard.up('l');
+  await page.waitForFunction(()=>document.querySelector('#game').dataset.guardStyle==='none',null,{timeout:10000});
+ }
  await page.waitForFunction(()=>document.querySelector('#game').dataset.arena==='clip-training-hall');
  await page.keyboard.press('g');
  await page.waitForFunction(()=>+document.querySelector('#game').dataset.elementCasts>0,null,{timeout:12000});

@@ -205,17 +205,17 @@
     </section>
     <button type="button" id="openMenu" aria-label="Return to brawler selection menu">MENU</button>
     <div class="ui brand"><div class="eyebrow">Arena fighter</div><h1>URBAN <span>OUTLAW</span></h1></div>
-    <div class="ui version"><span class="dot"></span> BUILD 11.3 · SOLO PRACTICE</div>
+    <div class="ui version"><span class="dot"></span> BUILD 11.4 · ANIMATION LAB</div>
     <button id="touchToggle" type="button" aria-label="Hide touchscreen controls" aria-pressed="false">TOUCH: ON</button>
     <div id="controllerStatus" role="status" aria-live="polite">CONTROLLER CONNECTED</div>
     <div class="ui hint"><strong>WASD move · F bolt · G burst · C dash · V ring</strong><p>Space jump · L guard · L2 + □ △ ○ L1 powers</p></div>
     <div class="ui help">SOLO PRACTICE · TRAINING HALL</div>
     <div class="ui animation-status" id="animationStatus">FIGHTER · IDLE</div>
     <div id="combatControls" aria-label="Touch combat controls">
-      <button id="attackLight" type="button" aria-label="Quick punch">PUNCH</button>
+      <button id="attackLight" type="button" aria-label="Cycle six punches">PUNCH</button>
       <button id="attackHeavy" type="button" aria-label="Heavy strike">HEAVY</button>
       <button id="attackKick" type="button" aria-label="Roundhouse kick">KICK</button>
-      <button id="attackGuard" type="button" aria-label="Hold to guard">GUARD</button>
+      <button id="attackGuard" type="button" aria-label="Hold to guard; release and hold again to change style">GUARD</button>
       <button id="attackDodge" type="button" aria-label="Dodge">DODGE</button>
     </div>
     <div id="powerControls" aria-label="Elemental powers"><div class="energy-label">FIRE ENERGY <div class="energy-track"><i id="elementEnergy"></i></div></div><div class="power-row"><button data-power="bolt" type="button">🔥<small>BOLT</small></button><button data-power="burst" type="button">✹<small>BURST</small></button><button data-power="dash" type="button">➤<small>DASH</small></button><button data-power="ring" type="button">◎<small>RING</small></button></div></div>
@@ -304,6 +304,8 @@
         const headReviewMode = reviewMode && new URLSearchParams(location.search).get('head')==='1';
         const ninjaRunPreview = reviewMode && new URLSearchParams(location.search).get('run')==='1';
         const walkPreview = reviewMode && new URLSearchParams(location.search).get('walk')==='1';
+        const requestedMove = new URLSearchParams(location.search).get('move')||'';
+        const actionPreview = reviewMode && /^(Punch[1-6]|Guard[1-3])$/.test(requestedMove) ? requestedMove : null;
         if(headReviewMode)document.getElementById('game').dataset.headReview='active';
         document.getElementById('game').classList.toggle('review', reviewMode);
         if (reviewMode) document.getElementById('game').dataset.reviewView = 'front';
@@ -379,8 +381,9 @@
         function setCharacterAnimation(state) {
           if (!animationMixer || activeAnimation === state || !animationActions[state]) return;
           const oldAction = animationActions[activeAnimation];
-          const combatAction=['Ready','Light','Cross','Heavy','Kick','Sweep','Guard','Dodge','Slip','Parry','Hit'].includes(state);
-          const blend=combatAction || ['Ready','Light','Cross','Heavy','Kick','Sweep','Guard','Dodge','Slip','Parry','Hit'].includes(activeAnimation) ? .095 : state === 'Jump' || state === 'Land' ? .09 : .13;
+          const isCombat=n=>/^(Punch[1-6]|Guard[1-3]|Ready|Light|Cross|Heavy|Kick|Sweep|Guard|Dodge|Slip|Parry|Hit)$/.test(n);
+          const combatAction=isCombat(state);
+          const blend=combatAction || isCombat(activeAnimation) ? .095 : state === 'Jump' || state === 'Land' ? .09 : .13;
           if (oldAction) oldAction.fadeOut(blend);
           const nextAction = animationActions[state];
           const gaitSwitch=oldAction&&['Walk','Run'].includes(activeAnimation)&&['Walk','Run'].includes(state);
@@ -392,7 +395,7 @@
           const gameData=document.getElementById('game').dataset;
           gameData.animation=state.toLowerCase();
           if(state==='Land')gameData.landTransitions=String((Number(gameData.landTransitions)||0)+1);
-          document.getElementById('animationStatus').textContent = state === 'Run' ? 'FIGHTER · RUN' : 'FIGHTER · ' + state.toUpperCase();
+          document.getElementById('animationStatus').textContent = 'FIGHTER · '+state.replace(/(Punch|Guard)([1-6])/,'$1 $2').toUpperCase();
         }
         let avatar = null;
         let spriteAtlas = null;
@@ -402,7 +405,7 @@
         try {
           const {stepVelocity,MOTION}=await import('./scripts/elemental-fighter.js?v=3');
           const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
-          const {loadSculptedFighter,importedLocomotion,importedCombat}=await import('./scripts/sculpted-fighters.js?v=4');
+          const {loadSculptedFighter,importedLocomotion,importedCombat}=await import('./scripts/sculpted-fighters.js?v=5');
           const {WALK_SPEED,RUN_SPEED,locomotionRate}=await import('./scripts/athletic-walk.js?v=3');
           motionStep=stepVelocity;walkSpeed=WALK_SPEED;runSpeed=RUN_SPEED;
           animationSpeedFor=locomotionRate;
@@ -413,7 +416,9 @@
           const combatClips=importedCombat(THREE,imported);
           animationMixer=new THREE.AnimationMixer(imported);
           animationActions=Object.fromEntries([...rig.clips,...combatClips].map(clip=>[clip.name,animationMixer.clipAction(clip)]));
-          for(const clip of combatClips)if(!['Ready','Guard'].includes(clip.name))animationActions[clip.name].setLoop(THREE.LoopOnce,1);
+          for(const clip of combatClips){
+            if(!/^(Ready|Guard[1-3]?)$/.test(clip.name)&&clip.name!==actionPreview){animationActions[clip.name].setLoop(THREE.LoopOnce,1);animationActions[clip.name].clampWhenFinished=true;}
+          }
           for(const key of ['Jump','Land']){
             animationActions[key].setLoop(THREE.LoopOnce,1);
             animationActions[key].clampWhenFinished=true;
@@ -431,7 +436,7 @@
             enemyModel:'none',opponentCount:'0',mode:'solo-practice'
           });
           if(imported.userData.skinnedMeshes<1)throw Error('Imported fighter skin missing');
-          setCharacterAnimation(ninjaRunPreview?'Run':walkPreview?'Walk':'Idle');
+          setCharacterAnimation(actionPreview||(ninjaRunPreview?'Run':walkPreview?'Walk':'Idle'));
         } catch (error) {
           console.error('Could not build new fighter:', error);
           document.getElementById('game').dataset.character = 'fallback';
@@ -471,7 +476,7 @@
           document.getElementById('game').appendChild(warning);
         }
         if(!reviewMode) {
-          const {createSoloPractice}=await import('./scripts/solo-practice.js?v=1');
+          const {createSoloPractice}=await import('./scripts/solo-practice.js?v=2');
           const {createClipArena,createElementalDuel}=await import('./scripts/clip-arena.js?v=2');
           const stage=createClipArena(THREE,scene);
           combat=createSoloPractice(player);
@@ -576,7 +581,7 @@
         }
         for(const button of document.querySelectorAll('[data-power]'))button.addEventListener('click',()=>{if(menuStarted)elemental?.cast(button.dataset.power);});
         const guardButton=document.getElementById('attackGuard');
-        guardButton.addEventListener('pointerdown',event=>{event.preventDefault();touchGuard=true;guardButton.classList.add('pressed');});
+        guardButton.addEventListener('pointerdown',event=>{event.preventDefault();guardButton.setPointerCapture?.(event.pointerId);touchGuard=true;guardButton.classList.add('pressed');});
         function releaseGuard(){touchGuard=false;guardButton.classList.remove('pressed');}
         for(const type of ['pointerup','pointercancel','lostpointercapture'])guardButton.addEventListener(type,releaseGuard);
 
@@ -795,7 +800,9 @@
           if (animationMixer) {
             const airborne=height>.001;
             let nextAnimation;
-            if (ninjaRunPreview) {
+            if(actionPreview){
+              nextAnimation=actionPreview;
+            } else if (ninjaRunPreview) {
               nextAnimation='Run';
             } else if(walkPreview){
               nextAnimation='Walk';

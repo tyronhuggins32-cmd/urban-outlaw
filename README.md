@@ -1,3 +1,7 @@
+## Build 11.4 — Animation lab
+
+Six distinct punch playback clips derived from three existing authored motions and their bind-space mirrored versions; three looping guard variants. Tap J / Square / PUNCH to cycle six, K / Triangle / HEAVY to alternate the last two, hold L / L2 / GUARD and release/re-hold to cycle the guards. One buffered punch input; blend in/out through the existing animation mixer. Solo arena and character mesh unchanged. Inspect any animation with `?review=1&move=Punch1` through `Punch6`, or `Guard1` through `Guard3`.
+
 ## Build 11.3 — Solo practice and walking refinement
 
 No bot is loaded or spawned. The training hall, breakable cover, fire abilities, solo attack animations and controller support remain. Enemy HUD, automatic attacks, and targeting are removed from active gameplay. Walk speed remains 4.35, sprint 12; the walk uses stronger original mocap weighting, measured phase alignment and smoother transitions. Approved GLB unchanged.
